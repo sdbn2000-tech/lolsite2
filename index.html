@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Не нажимай на кнопку</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: radial-gradient(ellipse at 50% 40%, #1a1a2e 0%, #0d0d1a 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #e0e0e0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            padding: 16px;
+        }
+
+        h1 {
+            font-size: clamp(1.4rem, 5vw, 2.5rem);
+            margin-bottom: 12px;
+            text-align: center;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-bottom: 32px;
+            text-align: center;
+            font-size: clamp(0.85rem, 3vw, 0.95rem);
+            max-width: 400px;
+        }
+
+        #runaway-btn {
+            background: #ff4757;
+            color: #fff;
+            border: none;
+            padding: 16px 40px;
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s;
+            box-shadow: 0 0 30px rgba(255, 71, 87, 0.4);
+            position: relative;
+            touch-action: manipulation;
+        }
+
+        #runaway-btn:hover {
+            background: #ff6b81;
+        }
+
+        #runaway-btn:active {
+            transform: scale(0.95);
+        }
+
+        #caught {
+            display: none;
+            text-align: center;
+            animation: pop 0.5s ease;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        #caught h2 {
+            font-size: clamp(1.8rem, 6vw, 2.5rem);
+            margin-bottom: 12px;
+            color: #6bcb77;
+        }
+
+        #caught p {
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            color: #aaa;
+            max-width: 400px;
+            margin: 0 auto 20px;
+            line-height: 1.6;
+        }
+
+        #caught img {
+            max-width: 85vw;
+            max-height: 45vh;
+            max-height: 45dvh;
+            border-radius: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.15);
+            object-fit: contain;
+        }
+
+        #caught .emoji {
+            font-size: clamp(2rem, 8vw, 3rem);
+            margin-bottom: 8px;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .hint {
+            margin-top: 32px;
+            color: #555;
+            font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+            text-align: center;
+            max-width: 300px;
+        }
+
+        /* Специально для телефонов */
+        @media (max-width: 600px) {
+            #runaway-btn {
+                padding: 14px 28px;
+                border-radius: 12px;
+            }
+
+            #caught img {
+                max-height: 40vh;
+                max-height: 40dvh;
+            }
+
+            .hint {
+                margin-top: 24px;
+            }
+        }
+
+        /* Для очень маленьких экранов */
+        @media (max-height: 600px) {
+            .subtitle { margin-bottom: 20px; }
+            .hint { margin-top: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game">
+        <h1>🤫 Не нажимай на кнопку</h1>
+        <p class="subtitle">Она не хочет, чтобы её ловили. Но ты попробуй.</p>
+        <button id="runaway-btn">Не нажимай!</button>
+        <p class="hint">Подсказка: кнопка убегает, когда палец или курсор приближается</p>
+    </div>
+
+    <div id="caught">
+        <div class="emoji">😱</div>
+        <h2>Поймал!</h2>
+        <img id="caught-photo"
+             src="https://i.pinimg.com/474x/b8/b7/50/b8b7506a9e707d4d17e89f06233eb218.jpg"
+             alt="Фото"
+             onerror="this.style.display='none'">
+        <p>Ладно, ты победил. Кнопка сдалась. Она просто хотела, чтобы её оставили в покое.</p>
+        <button onclick="location.reload()" style="background:#444;color:#fff;border:none;padding:12px 28px;border-radius:10px;font-size:1rem;cursor:pointer;touch-action:manipulation;">Ещё раз</button>
+    </div>
+
+    <!-- Скрытый аудиоэлемент: положи ah.mp3 рядом с index.html -->
+    <audio id="ah-sound" preload="auto">
+        <source src="ah.mp3" type="audio/mpeg">
+    </audio>
+
+    <script>
+        const btn = document.getElementById('runaway-btn');
+        const game = document.getElementById('game');
+        const caught = document.getElementById('caught');
+        const ahSound = document.getElementById('ah-sound');
+
+        let caughtFlag = false;
+        let attempts = 0;
+
+        function playSynthAh() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+            const osc1 = ctx.createOscillator();
+            const gain1 = ctx.createGain();
+            osc1.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(440, ctx.currentTime);
+            osc1.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.25);
+            gain1.gain.setValueAtTime(0.15, ctx.currentTime);
+            gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+            osc1.connect(gain1);
+            gain1.connect(ctx.destination);
+            osc1.start(ctx.currentTime);
+            osc1.stop(ctx.currentTime + 0.5);
+
+            const osc2 = ctx.createOscillator();
+            const gain2 = ctx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(660, ctx.currentTime + 0.15);
+            osc2.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.6);
+            gain2.gain.setValueAtTime(0.001, ctx.currentTime + 0.15);
+            gain2.gain.linearRampToValueAtTime(0.12, ctx.currentTime + 0.2);
+            gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.7);
+            osc2.connect(gain2);
+            gain2.connect(ctx.destination);
+            osc2.start(ctx.currentTime + 0.15);
+            osc2.stop(ctx.currentTime + 0.7);
+        }
+
+        function playAhSound() {
+            ahSound.currentTime = 0;
+            const playPromise = ahSound.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(() => {
+                    playSynthAh();
+                });
+            }
+        }
+
+        // Убегание: реагируем и на мышь, и на палец
+        function moveButtonAway(clientX, clientY) {
+            if (caughtFlag) return;
+
+            const rect = btn.getBoundingClientRect();
+            const btnX = rect.left + rect.width / 2;
+            const btnY = rect.top + rect.height / 2;
+
+            const dist = Math.hypot(clientX - btnX, clientY - btnY);
+
+            if (dist < 120) {
+                attempts++;
+                if (attempts > 18) return;
+
+                const maxX = window.innerWidth - rect.width - 20;
+                const maxY = window.innerHeight - rect.height - 20;
+
+                const newX = Math.max(20, Math.min(maxX, Math.random() * maxX));
+                const newY = Math.max(20, Math.min(maxY, Math.random() * maxY));
+
+                btn.style.position = 'fixed';
+                btn.style.left = newX + 'px';
+                btn.style.top = newY + 'px';
+            }
+        }
+
+        document.addEventListener('mousemove', (e) => {
+            moveButtonAway(e.clientX, e.clientY);
+        });
+
+        // На телефоне — реагируем на касание
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                moveButtonAway(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                moveButtonAway(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        btn.addEventListener('click', () => {
+            caughtFlag = true;
+            game.style.display = 'none';
+            caught.style.display = 'block';
+            playAhSound();
+        });
+    </script>
+
+</body>
+</html>
